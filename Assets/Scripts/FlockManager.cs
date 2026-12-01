@@ -13,14 +13,17 @@ public class FlockManager : MonoBehaviour
     public int neededTowin;
     public int movesPerTurn;
     public int movesLeft;
+
+    public int eatenCount = 0;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         neededTowin = Mathf.CeilToInt(flock.Length * 0.8f);
         cam.Follow = flock[selectedIndex].transform;
-        movesPerTurn = flock.Length;
+        movesPerTurn = 2;
         movesLeft = movesPerTurn;
-        
+
     }
 
     // Update is called once per frame
@@ -30,13 +33,13 @@ public class FlockManager : MonoBehaviour
         {
             return;
         }
-        
+
         if (Input.GetKeyDown(KeyCode.W))
         {
             flock[selectedIndex].Move(new Vector3(0, 0, 1));
             CheckFarm();
             UseMove();
-            
+
         }
 
         else if (Input.GetKeyDown(KeyCode.S))
@@ -58,7 +61,7 @@ public class FlockManager : MonoBehaviour
             flock[selectedIndex].Move(new Vector3(1, 0, 0));
             CheckFarm();
             UseMove();
-            
+
         }
 
         if (Input.GetKeyDown(KeyCode.Tab))
@@ -72,12 +75,12 @@ public class FlockManager : MonoBehaviour
 
     void CheckFarm()
     {
-        ChickenScript chicken = flock[selectedIndex];   
+        ChickenScript chicken = flock[selectedIndex];
         if (Mathf.Approximately(chicken.transform.position.x, farm.position.x) &&
             Mathf.Approximately(chicken.transform.position.z, farm.position.z))
         {
-            savedCount++;                               // +1 saved
-            chicken.gameObject.SetActive(false);        // hide it just like the moles
+            savedCount++; // +1 saved
+            chicken.gameObject.SetActive(false); // hide it just like the moles
             SelectNext();
             Debug.Log("Saved: " + savedCount);
 
@@ -92,13 +95,14 @@ public class FlockManager : MonoBehaviour
     void UseMove()
     {
         movesLeft--;
-        
+
         if (movesLeft <= 0)
         {
             fox.TakeTurn();
             movesLeft = movesPerTurn;
         }
     }
+
     void SelectNext()
     {
         for (int i = 0; i < flock.Length; i++)
@@ -111,9 +115,24 @@ public class FlockManager : MonoBehaviour
 
             if (flock[selectedIndex].gameObject.activeSelf)
             {
-                break; 
+                break;
             }
         }
+
         cam.Follow = flock[selectedIndex].transform;
     }
+
+    public void ChickensEaten()
+    {
+        eatenCount++;
+        Debug.unityLogger.Log("Eaten: " + eatenCount);
+        SelectNext();
+        if (flock.Length - eatenCount < neededTowin)
+        {
+
+            Debug.Log("You LOSE");
+            gameOver = true;
+        }
+    }
 }
+

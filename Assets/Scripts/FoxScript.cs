@@ -7,6 +7,7 @@ public class FoxScript : MonoBehaviour
     public float tileSize = 1f;
     public GameObject loseText;
     public ChickenScript[] chickens;
+    public FlockManager flockManager;
     public void TakeTurn()
     {
         Transform target = null;
@@ -46,7 +47,8 @@ public class FoxScript : MonoBehaviour
         if (Mathf.Approximately(transform.position.x, target.position.x)  && Mathf.Approximately(transform.position.z, target.position.z))
         {
             Debug.Log("Fox: " + transform.position + "  Chicken: " + target.position);
-            loseText.SetActive(true);
+            target.gameObject.SetActive(false);
+            flockManager.ChickensEaten();
             Debug.Log("Caught: ");
         }
     }
