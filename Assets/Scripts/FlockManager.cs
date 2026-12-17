@@ -9,7 +9,7 @@ public class FlockManager : MonoBehaviour
     public CinemachineCamera cam;
     public ChickenScript[] flock;
     public int selectedIndex;
-    public FoxScript fox;
+    public FoxScript[] foxes;
     public Transform farm;
     public Vector2Int farmGridPosition;
     public int savedCount;
@@ -110,10 +110,16 @@ public class FlockManager : MonoBehaviour
     void UseMove()
     {
         movesLeft--;
-
         if (movesLeft <= 0)
         {
-            fox.TakeTurn();
+            for (int i = 0; i < foxes.Length; i++)
+            {
+                if (gameOver) // making sure the fox doesnt chase invisible stuff
+                {
+                    break;
+                }
+                foxes[i].TakeTurn();
+            }
             movesLeft = movesPerTurn;
         }
     }
@@ -157,7 +163,12 @@ public class FlockManager : MonoBehaviour
         {
             flock[i].gameObject.SetActive(false);
         }
-        fox.gameObject.SetActive(false);
+
+        for (int i = 0; i < foxes.Length; i++)
+        { 
+            foxes[i].gameObject.SetActive(false);
+        }
+        
         farm.gameObject.SetActive(false);
         grid.gameObject.SetActive(false);
     }
