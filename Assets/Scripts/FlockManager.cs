@@ -1,24 +1,33 @@
 using Unity.Cinemachine;
 using UnityEngine;
-
+using TMPro;
+using UnityEngine.SceneManagement;
 public class FlockManager : MonoBehaviour
 {
+    public GameObject grid;
     public bool gameOver = false;
     public CinemachineCamera cam;
     public ChickenScript[] flock;
     public int selectedIndex;
     public FoxScript fox;
     public Transform farm;
+    public Vector2Int farmGridPosition;
     public int savedCount;
     public int neededTowin;
     public int movesPerTurn;
     public int movesLeft;
-
+    public TMP_Text statusText;
+    public TMP_Text endText;
+    
     public int eatenCount = 0;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
+        
+        farmGridPosition.x = Mathf.RoundToInt(farm.position.x);
+        farmGridPosition.y = Mathf.RoundToInt(farm.position.z);
+        farm.position = new Vector3(farmGridPosition.x, farm.position.y, farmGridPosition.y);
         neededTowin = Mathf.CeilToInt(flock.Length * 0.8f);
         cam.Follow = flock[selectedIndex].transform;
         movesPerTurn = 2;
@@ -28,15 +37,20 @@ public class FlockManager : MonoBehaviour
 
     // Update is called once per frame
     void Update()
-    {
+    {   
+        statusText.text = "Moves: " + movesLeft + "   Saved: " + savedCount + "/" + neededTowin + "   Eaten: " + eatenCount; 
         if (gameOver)
         {
+            if (Input.GetKeyDown(KeyCode.R))
+            {
+                SceneManager.LoadScene(SceneManager.GetActiveScene().name);
+            }
             return;
         }
 
         if (Input.GetKeyDown(KeyCode.W))
         {
-            flock[selectedIndex].Move(new Vector3(0, 0, 1));
+            flock[selectedIndex].Move(new Vector2Int(0, 1));
             CheckFarm();
             UseMove();
 
@@ -44,21 +58,21 @@ public class FlockManager : MonoBehaviour
 
         else if (Input.GetKeyDown(KeyCode.S))
         {
-            flock[selectedIndex].Move(new Vector3(0, 0, -1));
+            flock[selectedIndex].Move(new Vector2Int(0, -1));
             CheckFarm();
             UseMove();
         }
 
         else if (Input.GetKeyDown(KeyCode.A))
         {
-            flock[selectedIndex].Move(new Vector3(-1, 0, 0));
+            flock[selectedIndex].Move(new Vector2Int(-1, 0));
             CheckFarm();
             UseMove();
         }
 
         else if (Input.GetKeyDown(KeyCode.D))
         {
-            flock[selectedIndex].Move(new Vector3(1, 0, 0));
+            flock[selectedIndex].Move(new Vector2Int(1,0));
             CheckFarm();
             UseMove();
 
@@ -76,8 +90,7 @@ public class FlockManager : MonoBehaviour
     void CheckFarm()
     {
         ChickenScript chicken = flock[selectedIndex];
-        if (Mathf.Approximately(chicken.transform.position.x, farm.position.x) &&
-            Mathf.Approximately(chicken.transform.position.z, farm.position.z))
+        if (chicken.gridPos == farmGridPosition)
         {
             savedCount++; // +1 saved
             chicken.gameObject.SetActive(false); // hide it just like the moles
@@ -86,8 +99,10 @@ public class FlockManager : MonoBehaviour
 
             if (savedCount >= neededTowin)
             {
-                Debug.Log("YOU WIN");
+                endText.text = "YOU WIN!\nPress R to restart";
+                endText.gameObject.SetActive(true);
                 gameOver = true;
+                hideEverything();
             }
         }
     }
@@ -125,14 +140,26 @@ public class FlockManager : MonoBehaviour
     public void ChickensEaten()
     {
         eatenCount++;
-        Debug.unityLogger.Log("Eaten: " + eatenCount);
+        Debug.Log("Eaten: " + eatenCount);
         SelectNext();
         if (flock.Length - eatenCount < neededTowin)
         {
-
-            Debug.Log("You LOSE");
+            endText.text = "THE FOX GOT YOU!\nPress R to restart";
+            endText.gameObject.SetActive(true);
             gameOver = true;
+            hideEverything();
         }
+    }
+
+    void hideEverything()
+    {
+        for (int i = 0; i < flock.Length; i++)
+        {
+            flock[i].gameObject.SetActive(false);
+        }
+        fox.gameObject.SetActive(false);
+        farm.gameObject.SetActive(false);
+        grid.gameObject.SetActive(false);
     }
 }
 

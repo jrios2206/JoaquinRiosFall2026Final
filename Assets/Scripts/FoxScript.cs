@@ -1,55 +1,102 @@
-
 using UnityEngine;
 
 public class FoxScript : MonoBehaviour
 {
-
     public float tileSize = 1f;
-    public GameObject loseText;
+    public int visionRange = 4; 
+    public int chaseRange = 7; 
     public ChickenScript[] chickens;
     public FlockManager flockManager;
+    public Vector2Int gridPos;
+
+    ChickenScript target; // remembered between turns
+
+    void Start()
+    {
+        gridPos.x = Mathf.RoundToInt(transform.position.x / tileSize); // reading where the fox is standing and turning it into a grid square
+        gridPos.y = Mathf.RoundToInt(transform.position.z / tileSize);
+        UpdateVisual();
+    }
+
+    void UpdateVisual()
+    {
+        transform.position = new Vector3(gridPos.x * tileSize, transform.position.y, gridPos.y * tileSize);
+    }
+
+    int GridDistance(ChickenScript chicken)
+    {
+        return Mathf.Abs(gridPos.x - chicken.gridPos.x) + Mathf.Abs(gridPos.y - chicken.gridPos.y);
+    }
+
     public void TakeTurn()
     {
-        Transform target = null;
-        float closestDistance = Mathf.Infinity;
-        for (int i = 0; i < chickens.Length; i++)
+      
+        if (target != null)
         {
-            float distance = Vector3.Distance(transform.position, chickens[i].transform.position);
-            if(!chickens[i].gameObject.activeSelf) continue;
-            if (distance < closestDistance)
+            if (!target.gameObject.activeSelf || GridDistance(target) > chaseRange)
             {
-                closestDistance = distance;
-                target = chickens[i].transform;
+                target = null;
             }
+        }
 
+        
+        if (target == null)
+        {
+            int closestDistance = int.MaxValue;
+            for (int i = 0; i < chickens.Length; i++)
+            {
+                if (!chickens[i].gameObject.activeSelf) continue;
+                int distance = GridDistance(chickens[i]);
+                if (distance > visionRange)
+                {
+                    continue;
+                }
+
+                if (distance < closestDistance)
+                {
+                    closestDistance = distance;
+                    target = chickens[i];
+                }
+            }
         }
 
         if (target == null)
         {
             return;
         }
-        if (transform.position.x < target.position.x)
+
+        Vector2Int oldPos = gridPos; 
+
+        if (gridPos.x < target.gridPos.x)
         {
-            transform.position += new Vector3(tileSize, 0, 0);
+            gridPos += Vector2Int.right;
         }
-        else if (transform.position.x > target.position.x)
+        else if (gridPos.x > target.gridPos.x)
         {
-            transform.position += new Vector3(-tileSize, 0, 0);
+            gridPos += Vector2Int.left;
         }
-        else if (transform.position.z < target.position.z)
+        else if (gridPos.y < target.gridPos.y)
         {
-            transform.position += new Vector3(0, 0, tileSize);
+            gridPos += Vector2Int.up;
         }
-        else if (transform.position.z > target.position.z)
+        else if (gridPos.y > target.gridPos.y)
         {
-            transform.position += new Vector3(0, 0, -tileSize);
+            gridPos += Vector2Int.down;
         }
-        if (Mathf.Approximately(transform.position.x, target.position.x)  && Mathf.Approximately(transform.position.z, target.position.z))
+
+        Vector2Int direction = gridPos - oldPos; 
+        if (direction != Vector2Int.zero)
         {
-            Debug.Log("Fox: " + transform.position + "  Chicken: " + target.position);
+            transform.rotation = Quaternion.LookRotation(new Vector3(direction.x, 0, direction.y)); 
+        }
+
+        UpdateVisual();
+
+        if (gridPos == target.gridPos)
+        {
             target.gameObject.SetActive(false);
             flockManager.ChickensEaten();
-            Debug.Log("Caught: ");
+            target = null;
         }
     }
 }
