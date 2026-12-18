@@ -18,8 +18,13 @@ public class FlockManager : MonoBehaviour
     public int movesLeft;
     public TMP_Text statusText;
     public TMP_Text endText;
+    public AudioSource speaker;
+    public AudioClip savedSound;
+    public AudioClip deadSound;
+    public AudioClip chickenSoundTab;
+    public AudioSource chickenSound;
     
-    public int eatenCount = 0;
+    public int eatenCount;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
@@ -80,6 +85,8 @@ public class FlockManager : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.Tab))
         {
+            chickenSound.clip = chickenSoundTab;
+            chickenSound.Play();
             SelectNext();
         }
 
@@ -93,6 +100,7 @@ public class FlockManager : MonoBehaviour
         if (chicken.gridPos == farmGridPosition)
         {
             savedCount++; // +1 saved
+            speaker.PlayOneShot(savedSound);
             chicken.gameObject.SetActive(false); // hide it just like the moles
             SelectNext();
             Debug.Log("Saved: " + savedCount);
@@ -146,6 +154,7 @@ public class FlockManager : MonoBehaviour
     public void ChickensEaten()
     {
         eatenCount++;
+        speaker.PlayOneShot(deadSound);
         Debug.Log("Eaten: " + eatenCount);
         SelectNext();
         if (flock.Length - eatenCount < neededTowin)

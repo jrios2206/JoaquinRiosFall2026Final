@@ -3,8 +3,8 @@ using UnityEngine;
 public class FoxScript : MonoBehaviour
 {
     public float tileSize = 1f;
-    public int visionRange = 4; 
-    public int chaseRange = 7; 
+    public int visionRange = 4;
+    public int chaseRange = 7;
     public ChickenScript[] chickens;
     public FlockManager flockManager;
     public Vector2Int gridPos;
@@ -13,7 +13,8 @@ public class FoxScript : MonoBehaviour
 
     void Start()
     {
-        gridPos.x = Mathf.RoundToInt(transform.position.x / tileSize); // reading where the fox is standing and turning it into a grid square
+        gridPos.x = Mathf.RoundToInt(transform.position.x /
+                                     tileSize); // reading where the fox is standing and turning it into a grid square
         gridPos.y = Mathf.RoundToInt(transform.position.z / tileSize);
         UpdateVisual();
     }
@@ -30,7 +31,34 @@ public class FoxScript : MonoBehaviour
 
     public void TakeTurn()
     {
-      
+        NewTarget();
+        if (target == null)
+        {
+            return;
+        }
+
+        Vector2Int oldPos = gridPos;
+
+        gridPos = NextStep();
+        
+        Vector2Int direction = gridPos - oldPos;
+        if (direction != Vector2Int.zero)
+        {
+            transform.rotation = Quaternion.LookRotation(new Vector3(direction.x, 0, direction.y));
+        }
+
+        UpdateVisual();
+
+        if (gridPos == target.gridPos)
+        {
+            target.gameObject.SetActive(false);
+            flockManager.ChickensEaten();
+            target = null;
+        }
+    }
+
+    public void NewTarget()
+    {
         if (target != null)
         {
             if (!target.gameObject.activeSelf || GridDistance(target) > chaseRange)
@@ -39,7 +67,6 @@ public class FoxScript : MonoBehaviour
             }
         }
 
-        
         if (target == null)
         {
             int closestDistance = int.MaxValue;
@@ -59,44 +86,32 @@ public class FoxScript : MonoBehaviour
                 }
             }
         }
+    }
 
+    public Vector2Int NextStep()
+    {
         if (target == null)
         {
-            return;
+            return gridPos;
         }
-
-        Vector2Int oldPos = gridPos; 
 
         if (gridPos.x < target.gridPos.x)
         {
-            gridPos += Vector2Int.right;
+            return gridPos + Vector2Int.right;
         }
         else if (gridPos.x > target.gridPos.x)
         {
-            gridPos += Vector2Int.left;
+            return gridPos + Vector2Int.left;
         }
         else if (gridPos.y < target.gridPos.y)
         {
-            gridPos += Vector2Int.up;
+            return gridPos + Vector2Int.up;
         }
         else if (gridPos.y > target.gridPos.y)
         {
-            gridPos += Vector2Int.down;
+            return gridPos + Vector2Int.down;
         }
 
-        Vector2Int direction = gridPos - oldPos; 
-        if (direction != Vector2Int.zero)
-        {
-            transform.rotation = Quaternion.LookRotation(new Vector3(direction.x, 0, direction.y)); 
-        }
-
-        UpdateVisual();
-
-        if (gridPos == target.gridPos)
-        {
-            target.gameObject.SetActive(false);
-            flockManager.ChickensEaten();
-            target = null;
-        }
+        return gridPos;
     }
 }
